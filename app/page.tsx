@@ -329,7 +329,7 @@ export default function Home() {
   const settlements = computeSettlements(people, balances);
   const totalSpent = expenses.reduce((s, e) => s + e.amount, 0);
   const fmt = (n: number, curr = currency) =>
-    `${curr}${Math.abs(n).toLocaleString("es", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    `${curr}${Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const chipCols = people.length <= 3 ? "repeat(3, 1fr)" : people.length === 4 ? "repeat(4, 1fr)" : "repeat(3, 1fr)";
   const tabLabels: Record<Tab, string> = { agregar: "＋ Agregar", gastos: "📋 Gastos", balances: "⚖️ Balance", personas: "👥 Personas" };
 
