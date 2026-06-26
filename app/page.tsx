@@ -1,6 +1,59 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
+
+const ADMIN_USER = "admin";
+const ADMIN_PASS = "napoynico";
+
+function LoginScreen({ onLogin }: { onLogin: () => void }) {
+  const [user, setUser] = useState("");
+  const [pass, setPass] = useState("");
+  const [error, setError] = useState(false);
+  const s = { sand: "#F7F3EE", ink: "#1A1612", border: "#E2DDD8", accent: "#D4622A", muted: "#8C8278" };
+
+  function attempt() {
+    if (user.trim() === ADMIN_USER && pass === ADMIN_PASS) {
+      sessionStorage.setItem("auth", "1");
+      onLogin();
+    } else {
+      setError(true);
+      setTimeout(() => setError(false), 1500);
+    }
+  }
+
+  return (
+    <div style={{ maxWidth: 480, margin: "0 auto", minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: s.sand, padding: 24, fontFamily: "DM Sans, sans-serif" }}>
+      <div style={{ fontSize: 48, marginBottom: 16 }}>🧳</div>
+      <h1 style={{ fontSize: 22, fontWeight: 700, color: s.ink, marginBottom: 4 }}>Divisor de Gastos</h1>
+      <p style={{ fontSize: 13, color: s.muted, marginBottom: 32 }}>Ingresa tus credenciales para continuar</p>
+      <div style={{ width: "100%", background: "#fff", border: `1px solid ${s.border}`, borderRadius: 16, padding: 24 }}>
+        <label style={{ display: "block", fontSize: 11, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.5px", color: s.muted, marginBottom: 6 }}>Usuario</label>
+        <input
+          autoFocus
+          style={{ width: "100%", padding: "10px 14px", border: `1.5px solid ${error ? "#C0392B" : s.border}`, borderRadius: 10, fontFamily: "DM Sans, sans-serif", fontSize: 15, background: s.sand, outline: "none", marginBottom: 14, boxSizing: "border-box" }}
+          placeholder="admin"
+          value={user}
+          onChange={(e) => setUser(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && attempt()}
+        />
+        <label style={{ display: "block", fontSize: 11, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.5px", color: s.muted, marginBottom: 6 }}>Contraseña</label>
+        <input
+          type="password"
+          style={{ width: "100%", padding: "10px 14px", border: `1.5px solid ${error ? "#C0392B" : s.border}`, borderRadius: 10, fontFamily: "DM Sans, sans-serif", fontSize: 15, background: s.sand, outline: "none", marginBottom: error ? 8 : 20, boxSizing: "border-box" }}
+          placeholder="••••••••"
+          value={pass}
+          onChange={(e) => setPass(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && attempt()}
+        />
+        {error && <p style={{ fontSize: 12, color: "#C0392B", marginBottom: 16 }}>Usuario o contraseña incorrectos</p>}
+        <button onClick={attempt}
+          style={{ width: "100%", padding: 13, background: s.accent, color: "white", border: "none", borderRadius: 12, fontFamily: "DM Sans, sans-serif", fontSize: 15, fontWeight: 600, cursor: "pointer" }}>
+          Entrar
+        </button>
+      </div>
+    </div>
+  );
+}
 
 interface Person {
   id: string;
@@ -116,17 +169,43 @@ function Avatar({ person, size = 44 }: { person: Person; size?: number }) {
 type Tab = "agregar" | "gastos" | "balances" | "personas";
 
 export default function Home() {
+  const [authed, setAuthed] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
+
   const [tab, setTab] = useState<Tab>("agregar");
   const [currency, setCurrency] = useState("$");
   const [tripName, setTripName] = useState("Viaje en familia ✈️");
 
-  const [people, setPeople] = useState<Person[]>([
-    { id: genId(), name: "Yo", emoji: "🧑", color: "#D4622A", bg: "#FAE9E0" },
-    { id: genId(), name: "Abuela", emoji: "👵", color: "#7B5EA7", bg: "#EDE6F5" },
-    { id: genId(), name: "Hermana", emoji: "👩", color: "#2A7A4B", bg: "#D0EAD9" },
-  ]);
+  const DEFAULT_PEOPLE: Person[] = [
+    { id: "p1", name: "Yo", emoji: "🧑", color: "#D4622A", bg: "#FAE9E0" },
+    { id: "p2", name: "Abuela", emoji: "👵", color: "#7B5EA7", bg: "#EDE6F5" },
+    { id: "p3", name: "Hermana", emoji: "👩", color: "#2A7A4B", bg: "#D0EAD9" },
+  ];
 
+  const [people, setPeople] = useState<Person[]>(DEFAULT_PEOPLE);
   const [expenses, setExpenses] = useState<Expense[]>([]);
+
+  // Hydrate from localStorage once on mount
+  useEffect(() => {
+    if (sessionStorage.getItem("auth") === "1") setAuthed(true);
+    try {
+      const saved = localStorage.getItem("splitwise_v1");
+      if (saved) {
+        const data = JSON.parse(saved);
+        if (data.people) setPeople(data.people);
+        if (data.expenses) setExpenses(data.expenses);
+        if (data.currency) setCurrency(data.currency);
+        if (data.tripName) setTripName(data.tripName);
+      }
+    } catch { /* ignore corrupted data */ }
+    setHydrated(true);
+  }, []);
+
+  // Persist to localStorage on every change (after hydration)
+  useEffect(() => {
+    if (!hydrated) return;
+    localStorage.setItem("splitwise_v1", JSON.stringify({ people, expenses, currency, tripName }));
+  }, [people, expenses, currency, tripName, hydrated]);
 
   const [desc, setDesc] = useState("");
   const [amount, setAmount] = useState("");
@@ -196,6 +275,9 @@ export default function Home() {
     border: "#E2DDD8", card: "#FFFFFF", green: "#2A7A4B",
   };
 
+  if (!hydrated) return null; // prevent SSR mismatch
+  if (!authed) return <LoginScreen onLogin={() => setAuthed(true)} />;
+
   return (
     <div style={{ maxWidth: 480, margin: "0 auto", minHeight: "100vh", display: "flex", flexDirection: "column", fontFamily: "DM Sans, sans-serif" }}>
 
@@ -216,6 +298,13 @@ export default function Home() {
             style={{ fontSize: 12, background: "rgba(255,255,255,0.1)", color: "white", border: "1px solid rgba(255,255,255,0.2)", borderRadius: 8, padding: "4px 8px", cursor: "pointer" }}>
             {CURRENCIES.map((c) => <option key={c} value={c} style={{ color: "#000" }}>{c}</option>)}
           </select>
+          <button
+            onClick={() => { sessionStorage.removeItem("auth"); setAuthed(false); }}
+            style={{ fontSize: 11, color: "#aaa", background: "none", border: "1px solid rgba(255,255,255,0.15)", borderRadius: 8, padding: "4px 8px", cursor: "pointer", fontFamily: "DM Sans, sans-serif" }}
+            title="Cerrar sesión"
+          >
+            Salir
+          </button>
           <span style={{ fontSize: 26 }}>🧳</span>
         </div>
       </header>
