@@ -1,0 +1,16 @@
+@import "tailwindcss";
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600&family=DM+Mono:wght@400;500&display=swap');
+
+:root {
+  --sand: #F7F3EE;
+  --ink: #1A1612;
+  --muted: #8C8278;
+  --accent: #D4622A;
+  --border: #E2DDD8;
+  --card: #FFFFFF;
+  --green: #2A7A4B;
+}
+
+* { box-sizing: border-box; }
+body { font-family: 'DM Sans', sans-serif; background: var(--sand); color: var(--ink); min-height: 100vh; }
